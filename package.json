@@ -1,0 +1,20 @@
+{
+  "name": "last-stop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "LAST STOP — a stylized first-person subway survival shooter built with Three.js",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.5"
+  }
+}

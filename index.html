@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#05090a" />
+    <meta name="description" content="LAST STOP — a first-person subway survival shooter. Hold the platform, drop the dead, board the last train out." />
+    <title>LAST STOP — Night Line 9</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23ffcf33'/%3E%3Cpath d='M18 12h10v28h20v12H18z' fill='%23071012'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Last Stop game view"></canvas>
+
+      <div id="vignette" aria-hidden="true"></div>
+      <div id="scanlines" aria-hidden="true"></div>
+      <div id="damage-layer" aria-hidden="true"></div>
+
+      <!-- ============================== HUD ============================== -->
+      <div id="hud" class="hud is-hidden">
+        <header class="hud-top">
+          <section class="hud-station">
+            <div class="line-chip">
+              <i id="hud-line-dot"></i>
+              <span id="hud-line">NIGHT LINE · PLATFORM 2</span>
+              <b id="hud-station-code">HR-02</b>
+            </div>
+            <h2 id="hud-station-name">HARBOR ROW</h2>
+            <p id="hud-station-sub">SODIUM LIGHT. SALT AIR. NO WAY BACK.</p>
+            <div class="hud-mission">
+              <span id="hud-wave">WAVE 1 / 3</span>
+              <i class="sep"></i>
+              <span id="hud-wave-detail">HOLD THE PLATFORM</span>
+            </div>
+          </section>
+
+          <section class="hud-train" id="train-panel" data-mode="idle">
+            <div class="train-row">
+              <span id="train-label" class="train-label">NEXT TRAIN</span>
+              <span id="train-value" class="train-value">HOLD THE PLATFORM</span>
+            </div>
+            <div class="train-track"><i id="train-fill"></i></div>
+            <div class="train-sub" id="train-sub">CLEAR ALL WAVES TO CALL THE NIGHT LINE</div>
+          </section>
+
+          <section class="hud-score">
+            <div class="score-box">
+              <span>SCORE</span>
+              <b id="hud-score">000000</b>
+            </div>
+            <button id="mute-hud" class="mute-btn mute-mini" type="button" aria-label="Toggle sound">
+              <span class="label-on">SOUND ON</span>
+              <span class="label-off">MUTED</span>
+            </button>
+          </section>
+        </header>
+
+        <div class="hud-bottom">
+          <section class="hud-vitals" id="hud-vitals">
+            <div class="vital-head">
+              <span>VITALS</span>
+              <span id="hud-hp-status">STABLE</span>
+            </div>
+            <div class="hp-row">
+              <div class="hp-cross"><i></i><i></i></div>
+              <div class="hp-read"><b id="hud-hp">100</b><span>/ 100</span></div>
+            </div>
+            <div class="hp-bar">
+              <i id="hp-fill"></i>
+              <div class="hp-ticks"><span></span><span></span><span></span><span></span></div>
+            </div>
+          </section>
+
+          <div class="hud-hint" id="hud-hint">WASD move · SHIFT sprint · SPACE jump · R reload · E board</div>
+
+          <section class="hud-weapon">
+            <div class="weapon-slots" id="weapon-slots">
+              <div class="weapon-slot" data-index="0">
+                <span class="slot-num">1</span>
+                <span class="slot-name">P-9</span>
+                <span class="slot-ammo">∞</span>
+              </div>
+              <div class="weapon-slot" data-index="1">
+                <span class="slot-num">2</span>
+                <span class="slot-name">M12</span>
+                <span class="slot-ammo">30</span>
+              </div>
+              <div class="weapon-slot" data-index="2">
+                <span class="slot-num">3</span>
+                <span class="slot-name">V-45</span>
+                <span class="slot-ammo">160</span>
+              </div>
+              <div class="weapon-slot" data-index="3">
+                <span class="slot-num">4</span>
+                <span class="slot-name">ARC-7</span>
+                <span class="slot-ammo">15</span>
+              </div>
+            </div>
+            <div class="weapon-main">
+              <div class="weapon-info">
+                <span id="hud-weapon-role">SIDEARM</span>
+                <strong id="hud-weapon-name">P-9 SERVICE</strong>
+              </div>
+              <div class="ammo-box">
+                <b id="hud-ammo-mag">12</b>
+                <span class="ammo-slash">/</span>
+                <span id="hud-ammo-reserve">∞</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div id="crosshair" aria-hidden="true">
+          <i class="ch ch-top"></i>
+          <i class="ch ch-bottom"></i>
+          <i class="ch ch-left"></i>
+          <i class="ch ch-right"></i>
+          <i class="ch-dot"></i>
+          <div id="hitmarker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+
+        <div id="reload-indicator">
+          <span>RELOADING</span>
+          <div class="reload-bar"><i id="reload-fill"></i></div>
+        </div>
+
+        <div id="interact">
+          <kbd id="interact-key">E</kbd>
+          <span id="interact-text">BOARD TRAIN</span>
+        </div>
+
+        <div id="toast">
+          <strong id="toast-title"></strong>
+          <span id="toast-sub"></span>
+        </div>
+      </div>
+
+      <!-- ============================== BANNER ============================== -->
+      <div id="banner" aria-live="polite">
+        <div class="banner-rule"><i></i><span id="banner-kicker">NEXT STOP</span><i></i></div>
+        <h2 id="banner-title">CENTRAL CONDUIT</h2>
+        <p id="banner-sub"></p>
+      </div>
+
+      <!-- ============================== MENU ============================== -->
+      <section id="screen-menu" class="screen screen-menu">
+        <div class="menu-shade"></div>
+        <header class="menu-top">
+          <div class="brand-mark">
+            <i></i>
+            <span>METRO AUTHORITY</span>
+            <b>LINE 9 / NIGHT SERVICE</b>
+          </div>
+          <button id="mute-menu" class="mute-btn mute-ghost" type="button" aria-label="Toggle sound">
+            <span class="label-on">SOUND ON · M</span>
+            <span class="label-off">SOUND OFF · M</span>
+          </button>
+        </header>
+
+        <main class="menu-content">
+          <div class="menu-kicker"><i></i> LAST SERVICE · PLATFORM 2</div>
+          <h1 class="menu-title"><span>LAST</span><span class="outline">STOP</span></h1>
+          <p class="menu-tagline">The last train out is already full.</p>
+          <p class="menu-copy">
+            Hold the platform. Drop the dead. Board before the doors close — and keep riding deeper into the dark.
+          </p>
+
+          <div class="menu-actions">
+            <button id="btn-start" class="btn btn-primary" type="button">
+              <span class="btn-play">▶</span>
+              <span class="btn-text"><b>START RUN</b><small>CLICK TO LOCK MOUSE</small></span>
+            </button>
+            <div class="menu-best">
+              <span>BEST RUN</span>
+              <b id="menu-best-score">000000</b>
+              <small id="menu-best-detail">NO RECORD YET</small>
+            </div>
+          </div>
+
+          <div class="menu-arsenal">
+            <div class="arsenal-head"><span>TONIGHT'S ARSENAL</span><i></i></div>
+            <div class="arsenal-grid">
+              <div class="gun-card">
+                <span class="gun-num">01</span>
+                <b>P-9 SERVICE</b>
+                <small>Fast swap · Accurate · Infinite reserve</small>
+              </div>
+              <div class="gun-card">
+                <span class="gun-num">02</span>
+                <b>M12 BREACHER</b>
+                <small>9 pellets · Heavy knockback · Shell reload</small>
+              </div>
+              <div class="gun-card">
+                <span class="gun-num">03</span>
+                <b>V-45 WASP</b>
+                <small>Full auto · Controllable recoil · High fire rate</small>
+              </div>
+              <div class="gun-card">
+                <span class="gun-num">04</span>
+                <b>ARC-7 RAIL</b>
+                <small>Hyper-velocity · Pierces 3 targets · Tracer</small>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <footer class="menu-footer">
+          <div class="controls-strip">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span>
+            <span><kbd>MOUSE</kbd> AIM / FIRE</span>
+            <span><kbd>SHIFT</kbd> SPRINT</span>
+            <span><kbd>SPACE</kbd> JUMP</span>
+            <span><kbd>R</kbd> RELOAD</span>
+            <span><kbd>E</kbd> BOARD</span>
+            <span><kbd>1</kbd>–<kbd>4</kbd> / WHEEL SWAP</span>
+            <span><kbd>M</kbd> MUTE</span>
+          </div>
+          <div class="route-ticker">
+            <span>HARBOR ROW</span><i>→</i>
+            <span>CENTRAL CONDUIT</span><i>→</i>
+            <span>FLOODED ARCADE</span><i>→</i>
+            <span>GENERATOR VAULT</span><i>→</i>
+            <span>???</span>
+          </div>
+        </footer>
+      </section>
+
+      <!-- ============================== PAUSE ============================== -->
+      <section id="screen-pause" class="screen screen-pause is-hidden">
+        <div class="pause-card">
+          <div class="pause-kicker">SERVICE HELD</div>
+          <h2 class="pause-title">PAUSED</h2>
+          <p class="pause-copy">The night line waits for no one. Except right now.</p>
+          <div class="pause-actions">
+            <button id="btn-resume" class="btn btn-primary" type="button">
+              <span class="btn-play">▶</span>
+              <span class="btn-text"><b>RESUME</b><small>CLICK TO RE-ENTER</small></span>
+            </button>
+            <button id="btn-restart" class="btn btn-secondary" type="button">RESTART RUN</button>
+            <button id="btn-quit" class="btn btn-ghost" type="button">QUIT TO MENU</button>
+          </div>
+          <div class="pause-options">
+            <button id="mute-pause" class="mute-btn mute-ghost" type="button" aria-label="Toggle sound">
+              <span class="label-on">SOUND ON · M</span>
+              <span class="label-off">SOUND OFF · M</span>
+            </button>
+          </div>
+          <div class="pause-controls">
+            <span><kbd>WASD</kbd> MOVE</span>
+            <span><kbd>MOUSE</kbd> AIM / FIRE</span>
+            <span><kbd>SHIFT</kbd> SPRINT</span>
+            <span><kbd>SPACE</kbd> JUMP</span>
+            <span><kbd>R</kbd> RELOAD</span>
+            <span><kbd>E</kbd> BOARD</span>
+            <span><kbd>1</kbd>–<kbd>4</kbd> SWAP</span>
+            <span><kbd>M</kbd> MUTE</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== GAME OVER ============================== -->
+      <section id="screen-gameover" class="screen screen-gameover is-hidden">
+        <div class="gameover-card">
+          <div class="go-kicker">SERVICE TERMINATED · LINE 9</div>
+          <h2 class="go-title">LINE <span>ENDED</span></h2>
+          <p class="go-sub" id="go-sub">The dark got you at Harbor Row.</p>
+          <div class="go-stats">
+            <div><span>SCORE</span><b id="go-score">0</b></div>
+            <div><span>KILLS</span><b id="go-kills">0</b></div>
+            <div><span>HEADSHOTS</span><b id="go-headshots">0</b></div>
+            <div><span>ACCURACY</span><b id="go-accuracy">0%</b></div>
+            <div><span>STATIONS</span><b id="go-stations">0</b></div>
+            <div><span>TIME</span><b id="go-time">0:00</b></div>
+          </div>
+          <div class="go-actions">
+            <button id="btn-retry" class="btn btn-primary" type="button">
+              <span class="btn-play">▶</span>
+              <span class="btn-text"><b>RIDE AGAIN</b><small>BACK TO HARBOR ROW</small></span>
+            </button>
+            <button id="btn-menu" class="btn btn-secondary" type="button">MAIN MENU</button>
+          </div>
+          <div class="go-best" id="go-best">PERSONAL BEST · 000000</div>
+        </div>
+      </section>
+
+      <div id="fade" aria-hidden="true"></div>
+      <div id="loading">
+        <span>OPENING THE LINE</span>
+        <i></i>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
