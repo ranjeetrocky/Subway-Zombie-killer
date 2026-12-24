@@ -22,6 +22,17 @@ npm run preview    # http://localhost:4173
 
 `vite.config.js` uses a relative base, so the contents of `dist/` can also be served from any static host or subfolder.
 
+## Deploy to GitHub Pages
+
+The workflow in `.github/workflows/pages.yml` builds the site with `npm ci && npm run build` on every push and pull request to `main`, then deploys the `dist/` artifact to GitHub Pages on non-pull-request runs (pushes and manual dispatches). Pull requests are built only as a check and are never deployed.
+
+One-time setup after pushing the repository to GitHub:
+
+1. Open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**.
+2. Make sure the default branch is `main` (the workflow triggers on `main`). If you host this as a project site, the game is served at `https://<owner>.github.io/<repo>/`; the relative base means no extra config is needed.
+
+After the workflow succeeds, the live URL is shown in the run's deploy job and under **Settings → Pages**.
+
 ## How to play
 
 1. **Hold the platform.** Each station has three waves. Shamblers walk out of the stairs and service tunnels, Runners sprint at you, and Brutes soak damage and hit hard.
